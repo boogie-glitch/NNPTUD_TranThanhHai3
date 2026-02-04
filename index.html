@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Quản Lý Sản Phẩm</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.10.0/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container-fluid py-4">
+        <!-- Header -->
+        <div class="row mb-4">
+            <div class="col-md-8">
+                <h1 class="display-5">
+                    <i class="bi bi-graph-up"></i> Dashboard Sản Phẩm
+                </h1>
+            </div>
+            <div class="col-md-4 text-end">
+                <button class="btn btn-success btn-lg" id="btnCreate">
+                    <i class="bi bi-plus-circle"></i> Tạo Sản Phẩm
+                </button>
+            </div>
+        </div>
+
+        <!-- Search and Filter Section -->
+        <div class="card mb-4 shadow-sm">
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="input-group">
+                            <span class="input-group-text">
+                                <i class="bi bi-search"></i>
+                            </span>
+                            <input 
+                                type="text" 
+                                class="form-control" 
+                                id="searchInput" 
+                                placeholder="Tìm kiếm theo tên sản phẩm..."
+                            >
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <select class="form-select" id="pageSize">
+                            <option value="5">5 sản phẩm/trang</option>
+                            <option value="10" selected>10 sản phẩm/trang</option>
+                            <option value="20">20 sản phẩm/trang</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 text-end">
+                        <button class="btn btn-primary" id="btnExportCsv">
+                            <i class="bi bi-download"></i> Xuất CSV
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Products Table -->
+        <div class="card shadow-sm mb-4">
+            <div class="table-responsive">
+                <table class="table table-hover table-striped mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th style="width: 80px;">ID</th>
+                            <th>
+                                Tên Sản Phẩm
+                                <button class="btn btn-sm btn-outline-light" id="sortTitle" title="Sắp xếp">
+                                    <i class="bi bi-arrow-down-up"></i>
+                                </button>
+                            </th>
+                            <th style="width: 120px;">
+                                Giá
+                                <button class="btn btn-sm btn-outline-light" id="sortPrice" title="Sắp xếp">
+                                    <i class="bi bi-arrow-down-up"></i>
+                                </button>
+                            </th>
+                            <th style="width: 150px;">Danh Mục</th>
+                            <th style="width: 150px;">Hình Ảnh</th>
+                            <th style="width: 100px;">Hành Động</th>
+                        </tr>
+                    </thead>
+                    <tbody id="productsTableBody">
+                        <tr>
+                            <td colspan="6" class="text-center py-5">
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">Đang tải...</span>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Description Cards Container (Outside Table) -->
+        <div id="descriptionCardsContainer"></div>
+
+        <!-- Pagination -->
+        <nav aria-label="Page navigation" class="mb-4">
+            <ul class="pagination justify-content-center" id="pagination">
+                <li class="page-item disabled">
+                    <a class="page-link" href="#" tabindex="-1">Trước</a>
+                </li>
+                <li class="page-item active"><a class="page-link" href="#">1</a></li>
+                <li class="page-item">
+                    <a class="page-link" href="#">Tiếp</a>
+                </li>
+            </ul>
+        </nav>
+
+        <!-- Info Row -->
+        <div class="text-center text-muted">
+            <small>
+                Hiển thị <span id="recordsInfo">0</span> sản phẩm | Tổng cộng: <span id="totalRecords">0</span>
+            </small>
+        </div>
+    </div>
+
+    <!-- Detail Modal -->
+    <div class="modal fade" id="detailModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title">Chi Tiết Sản Phẩm</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="detailModalBody">
+                    <!-- Content loaded dynamically -->
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="button" class="btn btn-warning" id="btnEditModal">
+                        <i class="bi bi-pencil"></i> Chỉnh Sửa
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div class="modal fade" id="editModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-warning text-dark">
+                    <h5 class="modal-title">Chỉnh Sửa Sản Phẩm</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="editForm">
+                        <input type="hidden" id="editProductId">
+                        
+                        <div class="mb-3">
+                            <label for="editTitle" class="form-label">Tên Sản Phẩm *</label>
+                            <input type="text" class="form-control" id="editTitle" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="editPrice" class="form-label">Giá *</label>
+                            <input type="number" class="form-control" id="editPrice" step="0.01" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="editDescription" class="form-label">Mô Tả</label>
+                            <textarea class="form-control" id="editDescription" rows="3"></textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="editCategoryId" class="form-label">ID Danh Mục *</label>
+                            <input type="number" class="form-control" id="editCategoryId" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Hình Ảnh</label>
+                            <input type="text" class="form-control" id="editImages" placeholder="URL hình ảnh (JSON array)">
+                            <small class="text-muted">Ví dụ: ["url1", "url2"]</small>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="button" class="btn btn-warning" id="btnSaveEdit">
+                        <i class="bi bi-check-circle"></i> Lưu Thay Đổi
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Modal -->
+    <div class="modal fade" id="createModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title">Tạo Sản Phẩm Mới</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="createForm">
+                        <div class="mb-3">
+                            <label for="createTitle" class="form-label">Tên Sản Phẩm *</label>
+                            <input type="text" class="form-control" id="createTitle" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="createPrice" class="form-label">Giá *</label>
+                            <input type="number" class="form-control" id="createPrice" step="0.01" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="createDescription" class="form-label">Mô Tả</label>
+                            <textarea class="form-control" id="createDescription" rows="3"></textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="createCategoryId" class="form-label">ID Danh Mục *</label>
+                            <input type="number" class="form-control" id="createCategoryId" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Hình Ảnh</label>
+                            <input type="text" class="form-control" id="createImages" placeholder="URL hình ảnh (JSON array)">
+                            <small class="text-muted">Ví dụ: ["url1", "url2"]</small>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="button" class="btn btn-success" id="btnSaveCreate">
+                        <i class="bi bi-plus-circle"></i> Tạo Sản Phẩm
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 11">
+        <div id="toast" class="toast" role="alert">
+            <div class="toast-header" id="toastHeader">
+                <strong class="me-auto" id="toastTitle">Thông báo</strong>
+                <button type="button" class="btn-close" data-bs-dismiss="toast"></button>
+            </div>
+            <div class="toast-body" id="toastBody">
+                <!-- Message here -->
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
